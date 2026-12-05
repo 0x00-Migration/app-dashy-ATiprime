@@ -1,27 +1,119 @@
 {
   "$schema": "./acde.config.schema.json",
-  // A window app: a plain web page (index.html), with an optional backend in server.ts. System features come from
-  // acde:* modules (import { fs } from 'acde:fs'), granted by capabilities. For editor types write
-  // /// <reference types="@acde/api/app" /> (the app modules; shell modules are only for desktops and their own apps).
+  // Dashy：页面、配置读写、状态检查与系统信息全部由 server.ts 提供。
   "type": "app",
-  "id": "my-app",
-  "label": "My App",
-  // icon: a freedesktop icon name (application-x-executable, accessories-calculator …) or an .svg / .png in the project (like "icon.svg"),
-  // copied into the package at build time.
-  "icon": "application-x-executable",
-  "entry": "index.html",
-  // capabilities: the system features the app uses. "fs": true gives the app's private folder and the folders the user
-  // picks for it; name public places in fs.roots, and declaring one is what gives the app access to it:
-  // "fs": { "roots": ["documents"] }
-  // (desktop, documents, downloads, music, pictures, videos).
+  "id": "dashy",
+  "label": "Dashy",
+  "icon": "dopame-dash",
+  "entry": "/",
+  "size": [1200, 800],
   "capabilities": {},
-  // optional: capabilities the app can run without; they are not imported statically but taken with
-  // await import('acde:<name>'), which rejects where the platform lacks them.
   "optional": [],
-  // services: desktop services the app uses (import 'acde:<name>'); not the name of a system module.
   "services": [],
-  // requests: the private requests the app accepts (another app calls open('my-app', { kind: '<name>' }));
-  // schemes: the URL schemes whose links it opens (lower case, without the colon).
   "requests": [],
-  "schemes": []
+  "schemes": [],
+  "backend": { "entry": "server.ts", "port": 3000 },
+  // 总管 AI 可以调用的操作，都由页面里的 acde:actions 处理（见 README）。
+  // `acdev action dashy <name> '<json>'` 调的是同一套处理函数。
+  "actions": [
+    {
+      "name": "list_tiles",
+      "description": "列出当前配置里的分组和磁贴（名称、链接、在线状态开关），用于回答“面板上有什么”。",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "search_tiles",
+      "description": "按关键字过滤磁贴，返回命中的分组与磁贴（等价于在搜索框里输入关键字）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "关键字，匹配磁贴标题、描述、URL 与分组名" }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "set_theme",
+      "description": "切换面板主题，如 default、colorful、dracula、nord、matrix。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "theme": { "type": "string", "description": "主题名，必须是 Dashy 内置主题之一" }
+        },
+        "required": ["theme"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnly": false, "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "add_tile",
+      "description": "在指定分组里新增一个磁贴，并立即写回磁盘上的 conf.yml。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "section": { "type": "string", "description": "目标分组名；省略则放进第一个分组" },
+          "title": { "type": "string", "description": "磁贴名称" },
+          "url": { "type": "string", "description": "磁贴要打开的链接" },
+          "description": { "type": "string", "description": "可选的说明文字" },
+          "icon": { "type": "string", "description": "可选的图标（emoji）" }
+        },
+        "required": ["title", "url"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnly": false, "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "save_config",
+      "description": "把当前界面里的配置（含尚未保存的改动）写回磁盘上的 conf.yml，并留下一个快照。",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnly": false, "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "check_tile_status",
+      "description": "让后端检查某个链接是否可访问，返回在线/离线、状态码与耗时（后端发 HTTP 请求，不依赖 ping）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string", "description": "要检查的链接；相对路径按应用自身接口处理" }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "read_system_info",
+      "description": "读取后端返回的主机信息：内存总量与空闲比例、1/5/15 分钟负载、运行时长。",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "list_snapshots",
+      "description": "列出 conf.yml 的历史快照（每次“保存到磁盘”都会生成一个）。",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "restore_snapshot",
+      "description": "把 conf.yml 回滚到某个历史快照，并把回滚前的版本另存为一个新快照。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "快照文件名，先从 list_snapshots 里取" }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnly": false, "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "check_all_tiles",
+      "description": "一次性巡检面板上所有磁贴：并发从后端发请求，返回在线/离线汇总与每一项的耗时。",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    }
+  ]
 }

@@ -1,7 +1,10 @@
 {
-  "name": "my-app",
+  "name": "dashy",
+  "version": "4.10.4",
   "private": true,
   "type": "module",
+  "description": "Dashy, packaged for Dopame OS",
+  "license": "MIT",
   "scripts": {
     "dev": "acdev dev",
     "build": "acdev build",

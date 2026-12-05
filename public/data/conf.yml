@@ -1,0 +1,75 @@
+---
+# Dashy 随应用附带的默认配置：第一次启动时会被复制到应用数据目录（ACDE_APP_DATA/conf.yml），
+# 之后所有改动都写在那份拷贝里，升级应用不会覆盖用户配置。
+# 图标一律用 emoji 或本地图标，不引用任何图标 CDN。
+pageInfo:
+  title: Dashy
+  description: 自建服务导航面板
+  navLinks:
+    - title: 上游项目
+      path: https://github.com/lissy93/dashy
+  footer: Dashy v4.10.4 · 运行于 Dopame OS
+
+appConfig:
+  theme: default
+  language: zh-CN
+  layout: auto
+  iconSize: medium
+  # 磁贴在线状态：由后端发请求判定（/status-check），不依赖浏览器或 ping
+  statusCheck: true
+  statusCheckInterval: 30
+  webSearch:
+    disableWebSearch: true
+
+sections:
+  - name: 本机服务
+    icon: 🖥️
+    widgets:
+      - type: system-info
+        options: {}
+    items:
+      - title: Dashy 后端
+        description: 应用自身的健康检查接口
+        icon: 🧭
+        url: /healthz
+        statusCheck: true
+        statusCheckUrl: /healthz
+        statusCheckInterval: 20
+      - title: 配置接口
+        description: 读取当前 conf.yml
+        icon: 📄
+        url: /conf.yml
+        statusCheck: true
+        statusCheckUrl: /conf.yml
+        statusCheckInterval: 20
+
+  - name: 常用工具
+    icon: 🧰
+    items:
+      - title: Dashy 文档
+        description: 配置项与用法说明
+        icon: 📘
+        url: https://dashy.to/docs
+        statusCheck: true
+      - title: GitHub
+        description: 源码与 Issue
+        icon: 🐙
+        url: https://github.com/lissy93/dashy
+        statusCheck: true
+      - title: 编辑模式说明
+        description: 预留给本地笔记的占位磁贴，可直接在界面里改名
+        icon: ✏️
+        url: https://dashy.to/docs/editing
+        statusCheck: false
+
+  - name: 书签
+    icon: 🔖
+    items:
+      - title: Hacker News
+        description: 技术新闻
+        icon: 🗞️
+        url: https://news.ycombinator.com
+      - title: 维基百科
+        description: 参考资料
+        icon: 📚
+        url: https://zh.wikipedia.org

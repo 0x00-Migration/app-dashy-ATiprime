@@ -1,2 +1,7 @@
 node_modules/
 .acde/
+.cache/
+vendor/dashy-src/
+.tmp*
+.devdata*
+shot-*.png
